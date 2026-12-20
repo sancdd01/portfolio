@@ -2,5 +2,5 @@
 export const CONTACT = {
   email: "derrick@derricksanchez.dev",
   github: "https://github.com/sancdd01",
-  linkedin: "",
+  linkedin: "https://www.linkedin.com/in/derrickdsanchez/",
 };
