@@ -46,3 +46,34 @@ test.describe("v2 globe", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("v2 scroll story", () => {
+  test("globe stays on screen through the hero timeline and About text appears", async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto("/v2/");
+    await expect(page.locator(".hero-experience__globe-wrap canvas")).toBeVisible();
+    const vh = await page.evaluate(() => window.innerHeight);
+    const vw = await page.evaluate(() => window.innerWidth);
+
+    for (const f of [1, 2, 3]) {
+      await page.evaluate((y) => window.scrollTo(0, y), Math.round(f * vh));
+      await page.waitForTimeout(1500); // scrub: 1 eases for about a second
+      const box = await page.locator(".hero-experience__globe-wrap").boundingBox();
+      const centreX = box.x + box.width / 2;
+      const centreY = box.y + box.height / 2;
+      expect(centreX, `globe centre x at ${f} screens`).toBeGreaterThan(0);
+      expect(centreX, `globe centre x at ${f} screens`).toBeLessThan(vw);
+      expect(centreY, `globe centre y at ${f} screens`).toBeGreaterThan(0);
+      expect(centreY, `globe centre y at ${f} screens`).toBeLessThan(vh);
+    }
+
+    // End of the timeline: whole globe visible, About text shown, no sideways scrolling
+    const end = await page.locator(".hero-experience__globe-wrap").boundingBox();
+    expect(end.x).toBeGreaterThanOrEqual(0);
+    expect(end.x + end.width).toBeLessThanOrEqual(vw);
+    await expect(page.locator(".hero-experience__about")).toHaveCSS("opacity", "1");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(vw);
+    await page.screenshot({ path: test.info().outputPath("scroll-end.png") });
+    expect(errors).toEqual([]);
+  });
+});
