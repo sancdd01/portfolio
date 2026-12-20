@@ -11,5 +11,18 @@ module.exports = {
   plugins: ['react-refresh'],
   rules: {
     'react-refresh/only-export-components': 'warn',
+    // The project doesn't use prop-types.
+    'react/prop-types': 'off',
   },
+  overrides: [
+    {
+      // React Three Fiber elements take three.js props (args, position, intensity...)
+      files: ['src/portfolio-experience/**/*.jsx'],
+      rules: { 'react/no-unknown-property': 'off' },
+    },
+    {
+      files: ['tests/**/*.js', 'playwright.config.js', 'vite.config.js'],
+      env: { node: true },
+    },
+  ],
 }
