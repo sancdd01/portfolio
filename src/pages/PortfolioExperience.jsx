@@ -2,6 +2,7 @@ import HeroExperience from "../portfolio-experience/components/HeroExperience";
 import IntroPanel from "../portfolio-experience/components/IntroPanel";
 import SkillsPanel from "../portfolio-experience/components/SkillsPanel";
 import ProjectsPanel from "../portfolio-experience/components/ProjectsPanel";
+import LetsTalk from "../portfolio-experience/components/LetsTalk";
 import "../portfolio-experience/styles/portfolio-experience.css";
 
 function PortfolioExperience() {
@@ -11,6 +12,7 @@ function PortfolioExperience() {
       <IntroPanel />
       <SkillsPanel />
       <ProjectsPanel />
+      <LetsTalk />
     </main>
   );
 }
