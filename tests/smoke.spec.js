@@ -78,6 +78,42 @@ test.describe("v2 scroll story", () => {
   });
 });
 
+test.describe("v2 KC-10 flyover", () => {
+  test("loads the model lazily, flies it across on scroll and credits the creator", async ({ page }) => {
+    const errors = trackErrors(page);
+    let modelRequested = false;
+    page.on("request", (req) => {
+      if (/kc10-[^/]*\.glb$/.test(req.url())) modelRequested = true;
+    });
+    await page.goto("/v2/");
+    await page.waitForTimeout(500);
+    // the model isn't fetched while the visitor is still at the top of the hero
+    expect(modelRequested).toBe(false);
+
+    const section = page.locator(".kc10-flyover");
+    const top = await section.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const model = page.waitForResponse((res) => /kc10-[^/]*\.glb$/.test(res.url()) && res.ok());
+    const h = page.viewportSize().height;
+    await page.evaluate((y) => window.scrollTo(0, y), top + 0.9 * h); // 60% through the 150% pin
+    const res = await model;
+    // keep the download small
+    expect(Number((await res.headerValue("content-length")) || (await res.body()).length)).toBeLessThan(3_000_000);
+
+    const canvas = page.getByTestId("kc10-canvas").locator("canvas");
+    await expect(canvas).toBeVisible();
+    await expect(page.locator(".kc10-flyover__caption")).toHaveCSS("opacity", "1", { timeout: 5000 });
+
+    const credit = page.locator(".kc10-flyover__credit");
+    await expect(credit).toContainText("Muhamad Mirza Arrafi");
+    await expect(credit.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute(
+      "href",
+      "https://creativecommons.org/licenses/by/4.0/"
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe("v2 skills and projects", () => {
   test("sections render with working project links", async ({ page }) => {
     const errors = trackErrors(page);
