@@ -19,94 +19,122 @@ export default function HeroExperience() {
   const nameRef = useRef(null);
   const titleRef = useRef(null);
   const aboutRef = useRef(null);
+  const hintRef = useRef(null);
   const [interactive, setInteractive] = useState(true);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top top",
-          end: "+=300%",
-          scrub: 1,
-          pin: true,
-          onUpdate: (self) => {
-            setInteractive(self.progress === 0);
+    let mm;
+
+    const build = () => {
+      mm = gsap.matchMedia(sectionRef);
+
+      // Shared start: identity fades, globe zooms toward the viewer
+      const intro = (tl) => {
+        tl.to([headshotRef.current, nameRef.current, titleRef.current, hintRef.current], {
+          opacity: 0,
+          y: -50,
+          duration: 0.15,
+          stagger: 0.04,
+        }, 0);
+        tl.to(globeWrapRef.current, { scale: 2.2, x: 0, y: 0, duration: 0.2, ease: "power2.in" }, 0);
+        tl.to(globeWrapRef.current, { scale: 0.6, x: 0, y: 0, duration: 0.1, ease: "power2.out" }, 0.2);
+      };
+
+      const makeTimeline = () =>
+        gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top top",
+            end: "+=300%",
+            scrub: 1,
+            pin: true,
+            onUpdate: (self) => setInteractive(self.progress === 0),
           },
-        },
+        });
+
+      // Desktop and tablets: the arc from Derrick's original timeline, designed at 1440px wide
+      // and scaled to the current viewport so the globe stays on screen.
+      mm.add("(min-width: 769px)", () => {
+        const k = Math.min(window.innerWidth / 1440, 1.25);
+        const tl = makeTimeline();
+        intro(tl);
+
+        // Phase 3 (30–65%): sweep far left -> across centre -> far right
+        tl.to(globeWrapRef.current, {
+          scale: 0.55,
+          duration: 0.35,
+          ease: "none",
+          motionPath: {
+            path: [
+              { x: 0, y: 0 },
+              { x: -380 * k, y: 60 * k },
+              { x: -160 * k, y: 140 * k },
+              { x: 0, y: 100 * k },
+              { x: 200 * k, y: 60 * k },
+              { x: 380 * k, y: 0 },
+            ],
+            curviness: 1.8,
+          },
+        }, 0.3);
+
+        // scale bump as it passes the centre
+        tl.to(globeWrapRef.current, { scale: 0.85, duration: 0.08, ease: "power1.inOut", yoyo: true, repeat: 1 }, 0.46);
+
+        // Phase 4 (65–80%): settle on the right
+        tl.to(globeWrapRef.current, { scale: 0.75, x: 280 * k, y: 0, duration: 0.15, ease: "power2.out" }, 0.65);
+
+        // Phase 5 (80–100%): About text fades in on the left
+        tl.fromTo(aboutRef.current, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.2 }, 0.8);
       });
 
-      // Phase 1 (0–15%): fade out headshot, name, title
-      tl.to([headshotRef.current, nameRef.current, titleRef.current], {
-        opacity: 0,
-        y: -50,
-        duration: 0.15,
-        stagger: 0.04,
-      }, 0);
+      // Phones: no room for a sideways arc, so the globe drifts down, swings and settles at the top
+      mm.add("(max-width: 768px)", () => {
+        const h = window.innerHeight;
+        const w = window.innerWidth;
+        const tl = makeTimeline();
+        intro(tl);
 
-      // Phase 1 (0–20%): globe scales up large (zoom toward)
-      tl.to(globeWrapRef.current, {
-        scale: 2.2,
-        x: 0,
-        y: 0,
-        duration: 0.2,
-        ease: "power2.in",
-      }, 0);
+        tl.to(globeWrapRef.current, {
+          scale: 0.6,
+          duration: 0.35,
+          ease: "none",
+          motionPath: {
+            path: [
+              { x: 0, y: 0 },
+              { x: -0.18 * w, y: 0.04 * h },
+              { x: 0, y: 0.08 * h },
+              { x: 0.18 * w, y: 0.02 * h },
+              { x: 0, y: -0.12 * h },
+            ],
+            curviness: 1.5,
+          },
+        }, 0.3);
 
-      // Phase 2 (20–30%): zoom back out to medium-small, still centered
-      tl.to(globeWrapRef.current, {
-        scale: 0.6,
-        x: 0,
-        y: 0,
-        duration: 0.1,
-        ease: "power2.out",
-      }, 0.2);
+        // settle near the top, leaving the lower half for the About text
+        tl.to(globeWrapRef.current, { scale: 0.62, x: 0, y: -0.3 * h, duration: 0.15, ease: "power2.out" }, 0.65);
+        tl.fromTo(aboutRef.current, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.2 }, 0.8);
+      });
+    };
 
-      // Phase 3 (30–65%): elliptical sweep — far left → across center (bigger) → far right (smaller)
-      tl.to(globeWrapRef.current, {
-        scale: 0.55,
-        duration: 0.35,
-        ease: "none",
-        motionPath: {
-          path: [
-            { x: 0,    y: 0   },   // center (small)
-            { x: -380, y: 60  },   // far left
-            { x: -160, y: 140 },   // sweeping forward/down
-            { x: 0,    y: 100 },   // center of screen — closest point
-            { x: 200,  y: 60  },   // sweeping right
-            { x: 380,  y: 0   },   // far right
-          ],
-          curviness: 1.8,
-        },
-      }, 0.3);
+    build();
 
-      // mid-arc scale bump at center sweep (closest feel)
-      tl.to(globeWrapRef.current, {
-        scale: 0.85,
-        duration: 0.08,
-        ease: "power1.inOut",
-        yoyo: true,
-        repeat: 1,
-      }, 0.46);
+    // The offsets depend on the viewport, so rebuild after a resize settles.
+    let timer;
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        mm.revert();
+        build();
+        ScrollTrigger.refresh();
+      }, 250);
+    };
+    window.addEventListener("resize", onResize);
 
-      // Phase 4 (65–80%): come forward to final resting position on right
-      tl.to(globeWrapRef.current, {
-        scale: 0.75,
-        x: 280,
-        y: 0,
-        duration: 0.15,
-        ease: "power2.out",
-      }, 0.65);
-
-      // Phase 5 (80–100%): about text fades in on the left
-      tl.fromTo(aboutRef.current,
-        { opacity: 0, y: 40 },
-        { opacity: 1, y: 0, duration: 0.2 },
-        0.8
-      );
-    }, sectionRef);
-
-    return () => ctx.revert();
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
+      mm.revert();
+    };
   }, []);
 
   return (
@@ -137,7 +165,7 @@ export default function HeroExperience() {
       </div>
 
       {/* Scroll hint */}
-      <div className="hero-experience__scroll">
+      <div ref={hintRef} className="hero-experience__scroll">
         <span className="hero-experience__scroll-line"></span>
         <span>Scroll to explore</span>
       </div>
