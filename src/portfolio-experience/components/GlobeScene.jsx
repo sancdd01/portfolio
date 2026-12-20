@@ -164,6 +164,8 @@ export default function GlobeScene({ interactive = true }) {
     <Canvas
       camera={{ position: [0, 0, 2.8], fov: 45 }}
       dpr={[1, 2]}
+      // Measure the frame without CSS transforms; GSAP scales the frame while scrolling.
+      resize={{ offsetSize: true, scroll: false }}
       data-testid="globe-canvas"
       style={{ cursor: hoveredPin ? "pointer" : interactive && finePointer ? "grab" : "default" }}
     >
