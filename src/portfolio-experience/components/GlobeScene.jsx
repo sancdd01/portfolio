@@ -7,6 +7,8 @@ import { LOCATIONS, PIN_COLORS } from "../data/locations";
 
 const GLOBE_RADIUS = 1;
 const AUTO_ROTATE_SPEED = 0.06; // radians per second
+const REDUCED_MOTION =
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SCROLL_ROTATE_FACTOR = 0.0012; // radians per pixel scrolled
 
 // lat/lon -> point on a sphere
@@ -117,8 +119,8 @@ function Globe({ hoveredPin, onHoverPin }) {
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     // Pause the idle spin while a pin is hovered so its label can be read.
-    if (!hoveredPin) autoRotation.current += AUTO_ROTATE_SPEED * delta;
-    const target = autoRotation.current + window.scrollY * SCROLL_ROTATE_FACTOR;
+    if (!hoveredPin && !REDUCED_MOTION) autoRotation.current += AUTO_ROTATE_SPEED * delta;
+    const target = autoRotation.current + (REDUCED_MOTION ? 0 : window.scrollY * SCROLL_ROTATE_FACTOR);
     const current = groupRef.current.rotation.y;
     groupRef.current.rotation.y = current + (target - current) * Math.min(1, delta * 6);
   });
