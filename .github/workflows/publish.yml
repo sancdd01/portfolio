@@ -11,10 +11,15 @@ jobs:
     name: Build and Push
     steps:
       - name: git-checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
       - name: Install all dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build
         run: npm run build # The build command of your project
