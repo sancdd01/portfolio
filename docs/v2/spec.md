@@ -60,7 +60,10 @@ Assets that the page needs (textures, models) are served from this site, not thi
 
 1. Branch from `main`, one milestone slice per PR.
 2. `npm run lint:v2`, `npm run build`, `npm run test:e2e` locally.
-3. Open the PR; CI runs the same checks and uploads screenshots.
+3. Open the PR with before and after screenshots in the description: desktop (1440×900) and
+   phone (412×915), plus any new interaction states. "Before" is the live site, "after" is the
+   branch's production build. Images live on the `pr-screenshots` branch under `pr-<number>/`.
+   CI runs the same checks and uploads its own screenshots as an artifact.
 4. Merge when green. The first 2 to 3 PRs are merged by Derrick; after that Claude may merge PRs
    that only touch v2 code, docs, tests and CI. Anything touching v1, the cutover, or secrets waits
    for Derrick.
