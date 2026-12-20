@@ -3,7 +3,6 @@ import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { OrbitControls, Stars } from "@react-three/drei";
 import { TextureLoader, Vector3 } from "three";
 
-// lat/lon → 3D point on unit sphere
 function latLonToVec3(lat, lon, radius = 1.02) {
   const phi = (90 - lat) * (Math.PI / 180);
   const theta = (lon + 180) * (Math.PI / 180);
@@ -15,7 +14,6 @@ function latLonToVec3(lat, lon, radius = 1.02) {
 }
 
 const LOCATIONS = [
-  // International
   { name: "England", lat: 51.5, lon: -0.1 },
   { name: "Scotland", lat: 56.5, lon: -4.2 },
   { name: "Spain", lat: 40.4, lon: -3.7 },
@@ -25,7 +23,6 @@ const LOCATIONS = [
   { name: "Japan", lat: 35.7, lon: 139.7 },
   { name: "Canada", lat: 45.4, lon: -75.7 },
   { name: "Wake Island", lat: 19.3, lon: 166.6 },
-  // US states (approximate centers)
   { name: "Indiana", lat: 40.3, lon: -86.1 },
   { name: "Illinois", lat: 40.0, lon: -89.2 },
   { name: "Ohio", lat: 40.4, lon: -82.8 },
@@ -62,22 +59,18 @@ function TravelPin({ lat, lon }) {
   );
 }
 
-function Globe({ scrollProgress }) {
+function Globe({ interactive }) {
   const meshRef = useRef();
   const colorMap = useLoader(TextureLoader, "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg");
 
   useFrame(() => {
-    if (!meshRef.current) return;
-    // base slow auto-rotation + scroll-driven rotation
-    meshRef.current.rotation.y += 0.001;
-    meshRef.current.rotation.y += scrollProgress.current * 0.01;
-    scrollProgress.current *= 0.9; // decay
+    if (meshRef.current) meshRef.current.rotation.y += 0.001;
   });
 
   return (
     <mesh ref={meshRef}>
       <sphereGeometry args={[1, 64, 64]} />
-      <meshStandardMaterial map={colorMap} />
+      <meshStandardMaterial map={colorMap} color={colorMap ? undefined : "#1a3a5c"} />
       {LOCATIONS.map((loc) => (
         <TravelPin key={loc.name} lat={loc.lat} lon={loc.lon} />
       ))}
@@ -85,21 +78,23 @@ function Globe({ scrollProgress }) {
   );
 }
 
-export default function GlobeScene({ scrollProgress }) {
+export default function GlobeScene({ interactive }) {
   return (
     <Canvas camera={{ position: [0, 0, 2.8], fov: 45 }}>
       <ambientLight intensity={1.2} />
       <directionalLight position={[5, 3, 5]} intensity={2} />
       <directionalLight position={[-5, -3, -5]} intensity={0.5} />
       <Stars radius={100} depth={50} count={4000} factor={4} fade />
-      <Globe scrollProgress={scrollProgress} />
-      <OrbitControls
-        enableZoom={false}
-        enablePan={false}
-        rotateSpeed={0.5}
-        minPolarAngle={Math.PI * 0.2}
-        maxPolarAngle={Math.PI * 0.8}
-      />
+      <Globe interactive={interactive} />
+      {interactive && (
+        <OrbitControls
+          enableZoom={false}
+          enablePan={false}
+          rotateSpeed={0.5}
+          minPolarAngle={Math.PI * 0.2}
+          maxPolarAngle={Math.PI * 0.8}
+        />
+      )}
     </Canvas>
   );
 }

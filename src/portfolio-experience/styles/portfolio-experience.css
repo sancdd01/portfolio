@@ -7,51 +7,102 @@
 .hero-experience {
   position: relative;
   min-height: 100vh;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  background:
+    radial-gradient(circle at top left, rgba(87, 108, 188, 0.28), transparent 35%),
+    radial-gradient(circle at bottom right, rgba(86, 208, 255, 0.18), transparent 30%),
+    linear-gradient(180deg, #0a0a0f 0%, #11131a 100%);
 }
 
-.hero-experience__globe {
+/* Globe wrapper — centered, GSAP moves this */
+.hero-experience__globe-wrap {
   position: absolute;
-  inset: 0;
-  z-index: 0;
+  width: 520px;
+  height: 520px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  will-change: transform;
 }
 
-.hero-experience__content {
-  position: relative;
-  z-index: 1;
-  max-width: 900px;
-  text-align: center;
+/* Headshot — left side, semi-transparent */
+.hero-experience__headshot {
+  position: absolute;
+  left: 6vw;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 65vh;
+  max-height: 560px;
+  width: auto;
+  object-fit: cover;
+  opacity: 0.55;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 75%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 75%, transparent 100%);
+  will-change: opacity, transform;
+}
+
+/* Name + title — right side */
+.hero-experience__identity {
+  position: absolute;
+  right: 6vw;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: right;
 }
 
 .hero-experience__eyebrow {
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.3rem;
-  margin-bottom: 1.25rem;
+  margin: 0 0 1rem;
   opacity: 0.8;
+  will-change: opacity, transform;
 }
 
 .hero-experience__title {
   margin: 0;
-  font-size: clamp(3rem, 8vw, 7rem);
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
   line-height: 0.95;
   letter-spacing: 0.08rem;
+  will-change: opacity, transform;
 }
 
-.hero-experience__subtitle {
-  max-width: 700px;
-  margin: 1.5rem auto 0;
-  font-size: clamp(1rem, 2vw, 1.35rem);
-  line-height: 1.6;
-  color: rgba(245, 247, 250, 0.82);
+/* About panel — left side, hidden until scroll phase 3 */
+.hero-experience__about {
+  position: absolute;
+  left: 6vw;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 380px;
+  opacity: 0;
+  will-change: opacity, transform;
 }
 
+.hero-experience__about-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.28rem;
+  opacity: 0.7;
+  margin: 0 0 1rem;
+}
+
+.hero-experience__about-text {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: rgba(245, 247, 250, 0.85);
+  margin: 0;
+}
+
+/* Scroll hint — bottom center */
 .hero-experience__scroll {
-  margin-top: 3rem;
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   gap: 0.85rem;
@@ -68,12 +119,10 @@
   background: rgba(245, 247, 250, 0.65);
 }
 
-.hero-experience__content {
-  position: relative;
-  z-index: 1;
-  max-width: 900px;
-  text-align: center;
-  will-change: transform, opacity;
+.hero-experience__globe {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
 }
 
 .intro-panel {
