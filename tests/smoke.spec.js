@@ -117,6 +117,10 @@ test.describe("v2 let's talk", () => {
       "mailto:derrick@derricksanchez.dev"
     );
     await expect(section.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/sancdd01");
+    await expect(section.getByRole("link", { name: "LinkedIn" })).toHaveAttribute(
+      "href",
+      "https://www.linkedin.com/in/derrickdsanchez/"
+    );
 
     await section.getByRole("button", { name: "Copy email" }).click();
     await expect(section.getByRole("button", { name: "Copied" })).toBeVisible();
