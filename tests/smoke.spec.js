@@ -77,3 +77,29 @@ test.describe("v2 scroll story", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("v2 skills and projects", () => {
+  test("sections render with working project links", async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto("/v2/");
+    const skills = page.locator("#skills");
+    await skills.scrollIntoViewIfNeeded();
+    await expect(skills.getByRole("heading", { name: "Skills" })).toBeVisible();
+    await expect(skills.getByText("Java", { exact: true })).toBeVisible();
+
+    const projects = page.locator("#projects");
+    await projects.scrollIntoViewIfNeeded();
+    await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
+    const cards = projects.locator(".project-card");
+    await expect(cards).toHaveCount(2);
+
+    // Every link is a real https URL; every card has a Source code link to GitHub.
+    const hrefs = await projects.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    for (const href of hrefs) expect(href).toMatch(/^https:\/\/\S+$/);
+    for (const card of await cards.all()) {
+      await expect(card.getByRole("link", { name: "Source code" })).toHaveAttribute("href", /^https:\/\/github\.com\/sancdd01\//);
+    }
+    await page.screenshot({ path: test.info().outputPath("projects.png"), fullPage: false });
+    expect(errors).toEqual([]);
+  });
+});
