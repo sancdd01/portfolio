@@ -166,3 +166,46 @@ test.describe("v2 let's talk", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("v2 polish", () => {
+  test("uses the self-hosted fonts and no Google Fonts request", async ({ page }) => {
+    const errors = trackErrors(page);
+    const external = [];
+    page.on("request", (req) => {
+      if (/fonts\.(googleapis|gstatic)\.com/.test(req.url())) external.push(req.url());
+    });
+    await page.goto("/v2/");
+    await page.evaluate(() => document.fonts.ready);
+    const fonts = await page.evaluate(() => ({
+      heading: getComputedStyle(document.querySelector("h1")).fontFamily,
+      body: getComputedStyle(document.querySelector(".portfolio-experience")).fontFamily,
+      loaded: document.fonts.check('600 32px "Fraunces Variable"') && document.fonts.check('16px "Inter Variable"'),
+    }));
+    expect(fonts.heading).toContain("Fraunces");
+    expect(fonts.body).toContain("Inter");
+    expect(fonts.loaded).toBe(true);
+    expect(external).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test.describe("small phone, reduced motion", () => {
+    test.use({ viewport: { width: 375, height: 667 }, reducedMotion: "reduce" });
+
+    test("hero cross-fades to About without moving, and nothing overflows at 375px", async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto("/v2/");
+      const h = 667;
+      await page.evaluate((y) => window.scrollTo(0, y), 3 * h);
+      await expect(page.locator(".hero-experience__about")).toHaveCSS("opacity", "1", { timeout: 5000 });
+      await expect(page.getByTestId("globe-canvas")).toBeVisible();
+
+      // walk the rest of the page checking for sideways overflow
+      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < total; y += h) {
+        await page.evaluate((v) => window.scrollTo(0, v), y);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+      }
+      expect(errors).toEqual([]);
+    });
+  });
+});

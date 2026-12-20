@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
-import GlobeScene from "./GlobeScene";
+// three.js is the heaviest dependency, so the globe loads in its own chunk after the text paints.
+const GlobeScene = lazy(() => import("./GlobeScene"));
 import pic from "../assets/headshot.webp";
 
 gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
@@ -52,9 +53,27 @@ export default function HeroExperience() {
           },
         });
 
+      // Reduced motion: no zoom or sweep. Cross-fade from the intro to About, with the globe
+      // already sitting where the full timeline would leave it.
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        const phone = window.innerWidth <= 768;
+        const k = Math.min(window.innerWidth / 1440, 1.25);
+        const tl = makeTimeline();
+        tl.to([headshotRef.current, nameRef.current, titleRef.current, hintRef.current], {
+          opacity: 0,
+          duration: 0.3,
+        }, 0);
+        tl.to(globeWrapRef.current, { opacity: 0, duration: 0.2 }, 0.3);
+        tl.set(globeWrapRef.current, phone
+          ? { scale: 0.62, x: 0, y: -0.3 * window.innerHeight }
+          : { scale: 0.75, x: 280 * k, y: 0 }, 0.5);
+        tl.to(globeWrapRef.current, { opacity: 1, duration: 0.2 }, 0.5);
+        tl.fromTo(aboutRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
+      });
+
       // Desktop and tablets: the arc from Derrick's original timeline, designed at 1440px wide
       // and scaled to the current viewport so the globe stays on screen.
-      mm.add("(min-width: 769px)", () => {
+      mm.add("(min-width: 769px) and (prefers-reduced-motion: no-preference)", () => {
         const k = Math.min(window.innerWidth / 1440, 1.25);
         const tl = makeTimeline();
         intro(tl);
@@ -88,7 +107,7 @@ export default function HeroExperience() {
       });
 
       // Phones: no room for a sideways arc, so the globe drifts down, swings and settles at the top
-      mm.add("(max-width: 768px)", () => {
+      mm.add("(max-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
         const h = window.innerHeight;
         const w = window.innerWidth;
         const tl = makeTimeline();
@@ -149,7 +168,9 @@ export default function HeroExperience() {
 
       {/* Globe — center */}
       <div ref={globeWrapRef} className="hero-experience__globe-wrap">
-        <GlobeScene interactive={interactive} />
+        <Suspense fallback={<div className="globe-fallback" aria-hidden="true" />}>
+          <GlobeScene interactive={interactive} />
+        </Suspense>
       </div>
 
       {/* Name + Title — right */}
