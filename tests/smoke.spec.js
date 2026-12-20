@@ -29,3 +29,20 @@ for (const path of ["/v2/", "/#/v2"]) {
     });
   });
 }
+
+test.describe("v2 globe", () => {
+  test("globe canvas fills its frame and loads the Earth texture", async ({ page }) => {
+    const errors = trackErrors(page);
+    const texture = page.waitForResponse((r) => r.url().includes("earth-muted") && r.ok());
+    await page.goto("/v2/");
+    await texture;
+    const canvas = page.locator(".hero-experience__globe-wrap canvas");
+    await expect(canvas).toBeVisible();
+    // R3F sizes the canvas after measuring its frame; the browser default is 300x150.
+    await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0, { timeout: 10_000 }).toBeGreaterThan(300);
+    await expect.poll(async () => (await canvas.boundingBox())?.height ?? 0).toBeGreaterThan(300);
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: test.info().outputPath("globe.png") });
+    expect(errors).toEqual([]);
+  });
+});
