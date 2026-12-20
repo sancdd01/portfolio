@@ -103,3 +103,26 @@ test.describe("v2 skills and projects", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("v2 let's talk", () => {
+  test("shows the email with a mailto link and a working copy button", async ({ page, context, browserName }) => {
+    const errors = trackErrors(page);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+    await page.goto("/v2/");
+    const section = page.locator("#contact");
+    await section.scrollIntoViewIfNeeded();
+    await expect(section.getByRole("heading", { name: "Let's talk" })).toBeVisible();
+    await expect(section.getByRole("link", { name: "derrick@derricksanchez.dev" })).toHaveAttribute(
+      "href",
+      "mailto:derrick@derricksanchez.dev"
+    );
+    await expect(section.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/sancdd01");
+
+    await section.getByRole("button", { name: "Copy email" }).click();
+    await expect(section.getByRole("button", { name: "Copied" })).toBeVisible();
+    if (browserName === "chromium") {
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("derrick@derricksanchez.dev");
+    }
+    expect(errors).toEqual([]);
+  });
+});

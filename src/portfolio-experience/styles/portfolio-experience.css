@@ -423,3 +423,82 @@ body:has(.portfolio-experience) {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Let's talk ---------- */
+.lets-talk {
+  position: relative;
+  padding-bottom: 3rem;
+  background:
+    radial-gradient(circle at 50% 120%, rgba(86, 208, 255, 0.16), transparent 55%),
+    #0f1722;
+}
+
+.lets-talk__inner {
+  max-width: 760px;
+  text-align: center;
+}
+
+.lets-talk__title {
+  margin-bottom: 1.25rem;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+}
+
+.lets-talk__text {
+  margin: 0 auto 2.5rem;
+  max-width: 520px;
+  line-height: 1.7;
+  color: rgba(245, 247, 250, 0.8);
+}
+
+.lets-talk__email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.lets-talk__address {
+  color: #f5f7fa;
+  font-size: clamp(1.1rem, 3.5vw, 1.6rem);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(86, 208, 255, 0.5);
+  overflow-wrap: anywhere;
+}
+
+.lets-talk__address:hover,
+.lets-talk__address:focus-visible {
+  border-bottom-color: #56d0ff;
+}
+
+.lets-talk .v2-button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.lets-talk__links {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v2-footer {
+  margin-top: 6rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(245, 247, 250, 0.45);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
