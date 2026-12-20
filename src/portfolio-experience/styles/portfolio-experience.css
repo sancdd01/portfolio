@@ -21,8 +21,8 @@
 /* Globe wrapper — centered, GSAP moves this */
 .hero-experience__globe-wrap {
   position: absolute;
-  width: 520px;
-  height: 520px;
+  width: min(520px, 92vw);
+  height: min(520px, 92vw);
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -177,4 +177,48 @@
   background: rgba(255, 255, 255, 0.04);
   font-size: 0.9rem;
   letter-spacing: 0.03rem;
+}
+/* Hover label for a travel pin on the globe */
+.globe-pin-label {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid rgba(86, 208, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(10, 10, 15, 0.85);
+  color: #f5f7fa;
+  font-size: 0.8rem;
+  letter-spacing: 0.04rem;
+  white-space: nowrap;
+  transform: translateY(-1.4rem);
+}
+
+/* Remove the browser's default page margin on v2 only */
+body:has(.portfolio-experience) {
+  margin: 0;
+}
+
+/* Phones: stack the name above the globe and drop the large headshot */
+@media (max-width: 768px) {
+  .hero-experience__headshot {
+    display: none;
+  }
+
+  .hero-experience__identity {
+    top: 9vh;
+    left: 0;
+    right: 0;
+    transform: none;
+    text-align: center;
+  }
+
+  .hero-experience__globe-wrap {
+    top: 58%;
+  }
+
+  .hero-experience__about {
+    left: 8vw;
+    right: 8vw;
+    top: 12vh;
+    transform: none;
+    max-width: none;
+  }
 }

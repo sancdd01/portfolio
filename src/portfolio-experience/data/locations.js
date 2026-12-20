@@ -1,0 +1,43 @@
+// Places Derrick has travelled or lived (see docs/v2/spec.md).
+// type: "international" | "visited" (US state) | "driven" (US state driven through)
+export const LOCATIONS = [
+  { name: "England", lat: 51.5, lon: -0.1, type: "international" },
+  { name: "Scotland", lat: 56.5, lon: -4.2, type: "international" },
+  { name: "Spain", lat: 40.4, lon: -3.7, type: "international" },
+  { name: "Italy", lat: 41.9, lon: 12.5, type: "international" },
+  { name: "Germany", lat: 52.5, lon: 13.4, type: "international" },
+  { name: "United Arab Emirates", lat: 24.5, lon: 54.4, type: "international" },
+  { name: "Japan", lat: 35.7, lon: 139.7, type: "international" },
+  { name: "Canada", lat: 45.4, lon: -75.7, type: "international" },
+  { name: "Wake Island", lat: 19.3, lon: 166.6, type: "international" },
+  { name: "Indiana", lat: 40.3, lon: -86.1, type: "visited" },
+  { name: "Illinois", lat: 40.0, lon: -89.2, type: "visited" },
+  { name: "Ohio", lat: 40.4, lon: -82.8, type: "visited" },
+  { name: "New Jersey", lat: 40.1, lon: -74.5, type: "visited" },
+  { name: "Maine", lat: 45.4, lon: -69.0, type: "visited" },
+  { name: "West Virginia", lat: 38.6, lon: -80.5, type: "visited" },
+  { name: "Florida", lat: 27.8, lon: -81.6, type: "visited" },
+  { name: "Tennessee", lat: 35.9, lon: -86.7, type: "visited" },
+  { name: "Texas", lat: 31.0, lon: -100.0, type: "visited" },
+  { name: "California", lat: 36.8, lon: -119.4, type: "visited" },
+  { name: "Nevada", lat: 38.8, lon: -116.4, type: "visited" },
+  { name: "Washington", lat: 47.4, lon: -120.5, type: "visited" },
+  { name: "Alaska", lat: 64.2, lon: -153.0, type: "visited" },
+  { name: "Hawaii", lat: 20.8, lon: -156.3, type: "visited" },
+  { name: "Oregon", lat: 44.0, lon: -120.5, type: "driven" },
+  { name: "Utah", lat: 39.3, lon: -111.1, type: "driven" },
+  { name: "Colorado", lat: 39.0, lon: -105.5, type: "driven" },
+  { name: "Wyoming", lat: 43.0, lon: -107.5, type: "driven" },
+  { name: "Kansas", lat: 38.5, lon: -98.4, type: "driven" },
+  { name: "Iowa", lat: 42.0, lon: -93.5, type: "driven" },
+  { name: "Missouri", lat: 38.5, lon: -92.5, type: "driven" },
+  { name: "Oklahoma", lat: 35.5, lon: -97.5, type: "driven" },
+  { name: "Arizona", lat: 34.3, lon: -111.1, type: "driven" },
+  { name: "New Mexico", lat: 34.5, lon: -106.2, type: "driven" },
+];
+
+export const PIN_COLORS = {
+  international: "#56d0ff",
+  visited: "#7f9cff",
+  driven: "#4a6fa8",
+};

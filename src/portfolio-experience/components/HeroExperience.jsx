@@ -3,7 +3,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import GlobeScene from "./GlobeScene";
-import pic from "../../assets/pic.png";
+import pic from "../assets/headshot.webp";
 
 gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
 

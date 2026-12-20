@@ -1,9 +1,16 @@
-import { useRef, useMemo } from "react";
-import { Canvas, useFrame, useLoader } from "@react-three/fiber";
-import { OrbitControls, Stars } from "@react-three/drei";
-import { TextureLoader, Vector3 } from "three";
+import { Suspense, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Html, OrbitControls, useTexture } from "@react-three/drei";
+import { AdditiveBlending, BackSide, Vector3 } from "three";
+import earthTexture from "../assets/earth-muted.jpg";
+import { LOCATIONS, PIN_COLORS } from "../data/locations";
 
-function latLonToVec3(lat, lon, radius = 1.02) {
+const GLOBE_RADIUS = 1;
+const AUTO_ROTATE_SPEED = 0.06; // radians per second
+const SCROLL_ROTATE_FACTOR = 0.0012; // radians per pixel scrolled
+
+// lat/lon -> point on a sphere
+function latLonToVec3(lat, lon, radius) {
   const phi = (90 - lat) * (Math.PI / 180);
   const theta = (lon + 180) * (Math.PI / 180);
   return new Vector3(
@@ -13,80 +20,161 @@ function latLonToVec3(lat, lon, radius = 1.02) {
   );
 }
 
-const LOCATIONS = [
-  { name: "England", lat: 51.5, lon: -0.1 },
-  { name: "Scotland", lat: 56.5, lon: -4.2 },
-  { name: "Spain", lat: 40.4, lon: -3.7 },
-  { name: "Italy", lat: 41.9, lon: 12.5 },
-  { name: "Germany", lat: 52.5, lon: 13.4 },
-  { name: "UAE", lat: 24.5, lon: 54.4 },
-  { name: "Japan", lat: 35.7, lon: 139.7 },
-  { name: "Canada", lat: 45.4, lon: -75.7 },
-  { name: "Wake Island", lat: 19.3, lon: 166.6 },
-  { name: "Indiana", lat: 40.3, lon: -86.1 },
-  { name: "Illinois", lat: 40.0, lon: -89.2 },
-  { name: "Ohio", lat: 40.4, lon: -82.8 },
-  { name: "New Jersey", lat: 40.1, lon: -74.5 },
-  { name: "Maine", lat: 45.4, lon: -69.0 },
-  { name: "West Virginia", lat: 38.6, lon: -80.5 },
-  { name: "Florida", lat: 27.8, lon: -81.6 },
-  { name: "Tennessee", lat: 35.9, lon: -86.7 },
-  { name: "Texas", lat: 31.0, lon: -100.0 },
-  { name: "California", lat: 36.8, lon: -119.4 },
-  { name: "Nevada", lat: 38.8, lon: -116.4 },
-  { name: "Washington", lat: 47.4, lon: -120.5 },
-  { name: "Alaska", lat: 64.2, lon: -153.0 },
-  { name: "Hawaii", lat: 20.8, lon: -156.3 },
-  { name: "Oregon", lat: 44.0, lon: -120.5 },
-  { name: "Utah", lat: 39.3, lon: -111.1 },
-  { name: "Colorado", lat: 39.0, lon: -105.5 },
-  { name: "Wyoming", lat: 43.0, lon: -107.5 },
-  { name: "Kansas", lat: 38.5, lon: -98.4 },
-  { name: "Iowa", lat: 42.0, lon: -93.5 },
-  { name: "Missouri", lat: 38.5, lon: -92.5 },
-  { name: "Oklahoma", lat: 35.5, lon: -97.5 },
-  { name: "Arizona", lat: 34.3, lon: -111.1 },
-  { name: "New Mexico", lat: 34.5, lon: -106.2 },
-];
+function TravelPin({ location, onHover, hovered }) {
+  const pos = useMemo(
+    () => latLonToVec3(location.lat, location.lon, GLOBE_RADIUS * 1.01),
+    [location.lat, location.lon]
+  );
+  const color = PIN_COLORS[location.type];
 
-function TravelPin({ lat, lon }) {
-  const pos = useMemo(() => latLonToVec3(lat, lon), [lat, lon]);
+  // Only the front-most hit counts, so pins behind the globe can't be hovered.
+  const isFrontHit = (e) => e.intersections[0]?.object === e.object;
+
   return (
-    <mesh position={pos}>
-      <sphereGeometry args={[0.012, 8, 8]} />
-      <meshStandardMaterial color="#56d0ff" emissive="#56d0ff" emissiveIntensity={1.5} />
+    <group position={pos}>
+      <mesh>
+        <sphereGeometry args={[hovered ? 0.018 : 0.011, 12, 12]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      {/* soft glow */}
+      <mesh>
+        <sphereGeometry args={[0.03, 12, 12]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={hovered ? 0.45 : 0.18}
+          blending={AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      {/* larger invisible hit area so small pins are easy to hover */}
+      <mesh
+        name={`pin-${location.name}`}
+        onPointerOver={(e) => {
+          if (!isFrontHit(e)) return;
+          e.stopPropagation();
+          onHover(location.name);
+        }}
+        onPointerOut={() => onHover(null)}
+      >
+        <sphereGeometry args={[0.045, 8, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      {hovered && (
+        <Html center distanceFactor={2.2} zIndexRange={[20, 10]} style={{ pointerEvents: "none" }}>
+          <div className="globe-pin-label" role="tooltip">
+            {location.name}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+// Thin fresnel rim around the globe
+function Atmosphere() {
+  const material = useMemo(
+    () => ({
+      uniforms: {},
+      vertexShader: /* glsl */ `
+        varying vec3 vNormal;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vNormal;
+        void main() {
+          float intensity = pow(0.62 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.0);
+          gl_FragColor = vec4(0.34, 0.82, 1.0, 1.0) * intensity;
+        }
+      `,
+    }),
+    []
+  );
+
+  return (
+    <mesh scale={1.14}>
+      <sphereGeometry args={[GLOBE_RADIUS, 64, 64]} />
+      <shaderMaterial
+        args={[material]}
+        side={BackSide}
+        blending={AdditiveBlending}
+        transparent
+        depthWrite={false}
+      />
     </mesh>
   );
 }
 
-function Globe({ interactive }) {
-  const meshRef = useRef();
-  const colorMap = useLoader(TextureLoader, "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg");
+function Globe({ hoveredPin, onHoverPin }) {
+  const groupRef = useRef();
+  const autoRotation = useRef(0);
+  const colorMap = useTexture(earthTexture);
 
-  useFrame(() => {
-    if (meshRef.current) meshRef.current.rotation.y += 0.001;
+  useFrame((_, delta) => {
+    if (!groupRef.current) return;
+    // Pause the idle spin while a pin is hovered so its label can be read.
+    if (!hoveredPin) autoRotation.current += AUTO_ROTATE_SPEED * delta;
+    const target = autoRotation.current + window.scrollY * SCROLL_ROTATE_FACTOR;
+    const current = groupRef.current.rotation.y;
+    groupRef.current.rotation.y = current + (target - current) * Math.min(1, delta * 6);
   });
 
   return (
-    <mesh ref={meshRef}>
-      <sphereGeometry args={[1, 64, 64]} />
-      <meshStandardMaterial map={colorMap} color={colorMap ? undefined : "#1a3a5c"} />
+    // Start with the Americas and Europe facing the camera
+    <group ref={groupRef} rotation={[0.35, -0.4, 0]}>
+      <mesh name="globe">
+        <sphereGeometry args={[GLOBE_RADIUS, 64, 64]} />
+        <meshStandardMaterial map={colorMap} roughness={0.9} metalness={0} />
+      </mesh>
       {LOCATIONS.map((loc) => (
-        <TravelPin key={loc.name} lat={loc.lat} lon={loc.lon} />
+        <TravelPin
+          key={loc.name}
+          location={loc}
+          hovered={hoveredPin === loc.name}
+          onHover={onHoverPin}
+        />
       ))}
+    </group>
+  );
+}
+
+// Plain dark sphere shown while the texture loads
+function GlobePlaceholder() {
+  return (
+    <mesh>
+      <sphereGeometry args={[GLOBE_RADIUS, 48, 48]} />
+      <meshStandardMaterial color="#13233a" roughness={1} />
     </mesh>
   );
 }
 
-export default function GlobeScene({ interactive }) {
+export default function GlobeScene({ interactive = true }) {
+  const [hoveredPin, setHoveredPin] = useState(null);
+  // Dragging the globe would swallow touch scrolling on phones, so only allow it with a mouse.
+  const finePointer = useMemo(
+    () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches,
+    []
+  );
+
   return (
-    <Canvas camera={{ position: [0, 0, 2.8], fov: 45 }}>
-      <ambientLight intensity={1.2} />
-      <directionalLight position={[5, 3, 5]} intensity={2} />
-      <directionalLight position={[-5, -3, -5]} intensity={0.5} />
-      <Stars radius={100} depth={50} count={4000} factor={4} fade />
-      <Globe interactive={interactive} />
-      {interactive && (
+    <Canvas
+      camera={{ position: [0, 0, 2.8], fov: 45 }}
+      dpr={[1, 2]}
+      data-testid="globe-canvas"
+      style={{ cursor: hoveredPin ? "pointer" : interactive && finePointer ? "grab" : "default" }}
+    >
+      <ambientLight intensity={1.6} />
+      <directionalLight position={[0, 1.5, 5]} intensity={1.3} />
+      <directionalLight position={[-5, -3, -5]} intensity={0.35} color="#56d0ff" />
+      <Suspense fallback={<GlobePlaceholder />}>
+        <Globe hoveredPin={hoveredPin} onHoverPin={setHoveredPin} />
+      </Suspense>
+      <Atmosphere />
+      {interactive && finePointer && (
         <OrbitControls
           enableZoom={false}
           enablePan={false}
